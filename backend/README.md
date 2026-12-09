@@ -12,7 +12,7 @@ Includes **11 complete modules** (121 endpoints) covering authentication, user m
 - **Database:** MongoDB, Mongoose 9
 - **Validation:** Zod 4
 - **Auth & Security:** JWT (`httpOnly` cookies), bcryptjs, SHA-256 tokens, HMAC-SHA256 payment verification
-- **Uploads & Email:** Multer, Cloudinary, Nodemailer
+- **Uploads & Email:** Multer, Cloudinary, Brevo HTTPS API (with Nodemailer fallback)
 
 ---
 
@@ -277,4 +277,5 @@ Supports both **VastraPay** (built-in mock online gateway with real HMAC-SHA256 
 - **HMAC-SHA256 payment signature verification** (`crypto.timingSafeEqual`) + full COD lifecycle
 - **Coupon engine** with percentage caps, minimum order thresholds, global & per-user limits, and automatic release on order cancellation
 - **Verified-purchase reviews** with live product rating recalculation and 1–5 star breakdowns
+- **Transactional email notifications (Brevo HTTPS API + Nodemailer fallback)** covering email verification, welcome, password reset/change, email change, account suspension, order confirmation, status updates, cancellation, and refunds
 - **Clean media & data lifecycle** with Cloudinary cleanup and cascade deletion across users, addresses, carts, wishlists, products, and reviews

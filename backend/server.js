@@ -3,6 +3,10 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import envConfig from "./src/config/env.config.js";
 import connectDB from "./src/config/db.config.js";
+import {
+  notFoundHandler,
+  errorHandler,
+} from "./src/middlewares/error.middleware.js";
 import authRoutes from "./src/routes/auth.routes.js";
 import userRoutes from "./src/routes/user.routes.js";
 import addressRoutes from "./src/routes/address.routes.js";
@@ -17,6 +21,8 @@ import couponRoutes from "./src/routes/coupon.routes.js";
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use(express.json());
 
 app.use(
@@ -27,6 +33,20 @@ app.use(
 );
 
 app.use(cookieParser());
+
+app.get("/", (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Vastra API is running",
+  });
+});
+
+app.get("/api/health", (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Vastra API is healthy",
+  });
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
@@ -40,10 +60,16 @@ app.use("/api/payment", paymentRoutes);
 app.use("/api/review", reviewRoutes);
 app.use("/api/coupon", couponRoutes);
 
-connectDB();
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const PORT = envConfig.PORT || 4000;
 
-app.listen(PORT, () => {
-  console.log(`Server started on port ${PORT}`);
-});
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`Server started on port ${PORT}`);
+  });
+};
+
+startServer();
