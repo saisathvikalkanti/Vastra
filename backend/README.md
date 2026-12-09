@@ -69,6 +69,7 @@ CLOUDINARY_API_SECRET=your_api_secret
 SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_password
 SMTP_FROM=your_email@gmail.com
+BREVO_API_KEY=xkeysib-your_brevo_api_key
 
 ADMIN_EMAIL=admin@vastra.com
 ADMIN_PASSWORD=your_admin_password

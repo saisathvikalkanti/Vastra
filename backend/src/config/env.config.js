@@ -17,6 +17,7 @@ const envConfig = {
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
   APP_NAME: process.env.APP_NAME,
+  BREVO_API_KEY: process.env.BREVO_API_KEY,
 };
 
 export default envConfig;

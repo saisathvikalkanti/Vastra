@@ -10,8 +10,11 @@ import {
   uploadToCloudinary,
   deleteFromCloudinary,
 } from "../helpers/cloudinary.helper.js";
-import { updateEmailTemplate } from "../helpers/emailTemplate.helper.js";
-import { sendEmail } from "../helpers/mailer.helper.js";
+import {
+  updateEmailTemplate,
+  accountSuspensionTemplate,
+} from "../helpers/emailTemplate.helper.js";
+import { sendEmail, sendNotificationEmail } from "../helpers/mailer.helper.js";
 import {
   escapeRegex,
   getPaginationParams,
@@ -848,6 +851,13 @@ export const toggleUserSuspensionAdmin = async (req, res) => {
         res.clearCookie("jwtToken", getCookieOptions());
       }
 
+      const suspendMail = accountSuspensionTemplate({
+        name: targetUser.name,
+        appName: envConfig.APP_NAME,
+        isSuspended: true,
+      });
+      sendNotificationEmail({ to: targetUser.email, ...suspendMail });
+
       return res.status(200).json({
         success: true,
         message: "User account suspended successfully",
@@ -859,6 +869,13 @@ export const toggleUserSuspensionAdmin = async (req, res) => {
 
     targetUser.isUserSuspended = false;
     await targetUser.save();
+
+    const reinstateMail = accountSuspensionTemplate({
+      name: targetUser.name,
+      appName: envConfig.APP_NAME,
+      isSuspended: false,
+    });
+    sendNotificationEmail({ to: targetUser.email, ...reinstateMail });
 
     return res.status(200).json({
       success: true,

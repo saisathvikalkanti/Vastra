@@ -18,8 +18,10 @@ import {
 import {
   emailVerificationTemplate,
   passwordResetTemplate,
+  welcomeEmailTemplate,
+  passwordChangedTemplate,
 } from "../helpers/emailTemplate.helper.js";
-import { sendEmail } from "../helpers/mailer.helper.js";
+import { sendEmail, sendNotificationEmail } from "../helpers/mailer.helper.js";
 import { getSafeUser } from "../helpers/response.helper.js";
 import { checkUserStatus } from "../helpers/user.helper.js";
 import User from "../models/user.model.js";
@@ -168,6 +170,13 @@ export const verifyEmail = async (req, res) => {
     user.emailVerificationTokenExpiry = null;
 
     await user.save();
+
+    const welcomeMail = welcomeEmailTemplate({
+      name: user.name,
+      appName: envConfig.APP_NAME,
+      shopUrl: envConfig.FRONTEND_URL,
+    });
+    sendNotificationEmail({ to: user.email, ...welcomeMail });
 
     return res.status(200).json({
       success: true,
@@ -435,6 +444,12 @@ export const resetPassword = async (req, res) => {
 
     res.clearCookie("jwtToken", getCookieOptions());
 
+    const passwordMail = passwordChangedTemplate({
+      name: user.name,
+      appName: envConfig.APP_NAME,
+    });
+    sendNotificationEmail({ to: user.email, ...passwordMail });
+
     return res.status(200).json({
       success: true,
       message:
@@ -514,6 +529,12 @@ export const changePassword = async (req, res) => {
     await user.save();
 
     res.clearCookie("jwtToken", getCookieOptions());
+
+    const passwordMail = passwordChangedTemplate({
+      name: user.name,
+      appName: envConfig.APP_NAME,
+    });
+    sendNotificationEmail({ to: user.email, ...passwordMail });
 
     return res.status(200).json({
       success: true,

@@ -1,3 +1,4 @@
+import envConfig from "../config/env.config.js";
 import {
   getEffectiveUnitPrice,
   getPopulatedCartByUserId,
@@ -7,6 +8,13 @@ import {
   recordCouponUsage,
   releaseCouponUsage,
 } from "../helpers/coupon.helper.js";
+import {
+  orderConfirmationTemplate,
+  orderStatusUpdateTemplate,
+  orderCancelledTemplate,
+  refundProcessedTemplate,
+} from "../helpers/emailTemplate.helper.js";
+import { sendNotificationEmail } from "../helpers/mailer.helper.js";
 import {
   CANCELLABLE_BY_CUSTOMER_STATUSES,
   ALLOWED_STATUS_TRANSITIONS,
@@ -192,6 +200,15 @@ export const placeOrder = async (req, res) => {
     cart.items = [];
     await cart.save();
 
+    if (paymentMethod === "COD") {
+      const orderMail = orderConfirmationTemplate({
+        name: user.name,
+        appName: envConfig.APP_NAME,
+        order: newOrder,
+      });
+      sendNotificationEmail({ to: user.email, ...orderMail });
+    }
+
     return res.status(201).json({
       success: true,
       message: "Order placed successfully",
@@ -351,11 +368,13 @@ export const cancelMyOrder = async (req, res) => {
       });
     }
 
+    const wasPaid = order.paymentStatus === "Paid";
+
     order.orderStatus = "Cancelled";
     order.cancelledAt = new Date();
     order.cancellationReason = cancellationReason || "Cancelled by customer";
 
-    if (order.paymentStatus === "Paid") {
+    if (wasPaid) {
       order.paymentStatus = "Refunded";
     }
 
@@ -371,6 +390,24 @@ export const cancelMyOrder = async (req, res) => {
       syncOrderCancellationPayments(order._id, order.cancellationReason),
       releaseCouponUsage(order.coupon?.couponId, order.userId),
     ]);
+
+    const cancelMail = orderCancelledTemplate({
+      name: user.name,
+      appName: envConfig.APP_NAME,
+      order,
+    });
+    sendNotificationEmail({ to: user.email, ...cancelMail });
+
+    if (wasPaid) {
+      const refundMail = refundProcessedTemplate({
+        name: user.name,
+        appName: envConfig.APP_NAME,
+        orderNumber: order.orderNumber,
+        refundAmount: order.pricing.totalAmount,
+        refundReason: order.cancellationReason,
+      });
+      sendNotificationEmail({ to: user.email, ...refundMail });
+    }
 
     return res.status(200).json({
       success: true,
@@ -668,6 +705,8 @@ export const updateOrderStatusAdmin = async (req, res) => {
       });
     }
 
+    let wasPaidBeforeCancel = false;
+
     if (isStatusChanging) {
       const allowedNextStatuses =
         ALLOWED_STATUS_TRANSITIONS[order.orderStatus] || [];
@@ -693,9 +732,10 @@ export const updateOrderStatusAdmin = async (req, res) => {
       }
 
       if (orderStatus === "Cancelled") {
+        wasPaidBeforeCancel = order.paymentStatus === "Paid";
         order.cancelledAt = new Date();
         order.cancellationReason = note || "Cancelled by admin";
-        if (order.paymentStatus === "Paid") {
+        if (wasPaidBeforeCancel) {
           order.paymentStatus = "Refunded";
         }
         await Promise.all([
@@ -720,6 +760,40 @@ export const updateOrderStatusAdmin = async (req, res) => {
     }
 
     await order.save();
+
+    if (isStatusChanging) {
+      const orderOwner = await User.findById(order.userId).select("name email");
+
+      if (orderOwner) {
+        if (orderStatus === "Cancelled") {
+          const cancelMail = orderCancelledTemplate({
+            name: orderOwner.name,
+            appName: envConfig.APP_NAME,
+            order,
+          });
+          sendNotificationEmail({ to: orderOwner.email, ...cancelMail });
+
+          if (wasPaidBeforeCancel) {
+            const refundMail = refundProcessedTemplate({
+              name: orderOwner.name,
+              appName: envConfig.APP_NAME,
+              orderNumber: order.orderNumber,
+              refundAmount: order.pricing.totalAmount,
+              refundReason: order.cancellationReason,
+            });
+            sendNotificationEmail({ to: orderOwner.email, ...refundMail });
+          }
+        } else {
+          const statusMail = orderStatusUpdateTemplate({
+            name: orderOwner.name,
+            appName: envConfig.APP_NAME,
+            order,
+            note,
+          });
+          sendNotificationEmail({ to: orderOwner.email, ...statusMail });
+        }
+      }
+    }
 
     return res.status(200).json({
       success: true,

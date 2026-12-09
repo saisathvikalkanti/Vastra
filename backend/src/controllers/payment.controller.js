@@ -1,4 +1,10 @@
+import envConfig from "../config/env.config.js";
 import { releaseCouponUsage } from "../helpers/coupon.helper.js";
+import {
+  orderConfirmationTemplate,
+  refundProcessedTemplate,
+} from "../helpers/emailTemplate.helper.js";
+import { sendNotificationEmail } from "../helpers/mailer.helper.js";
 import { restoreOrderStock } from "../helpers/order.helper.js";
 import {
   generateGatewayOrderId,
@@ -15,6 +21,7 @@ import {
 import { checkUserStatus } from "../helpers/user.helper.js";
 import Order from "../models/order.model.js";
 import Payment from "../models/payment.model.js";
+import User from "../models/user.model.js";
 
 // Authenticated Users (Customers & Admins)
 
@@ -264,6 +271,13 @@ export const verifyPayment = async (req, res) => {
     }
 
     await Promise.all([payment.save(), order.save()]);
+
+    const orderMail = orderConfirmationTemplate({
+      name: user.name,
+      appName: envConfig.APP_NAME,
+      order,
+    });
+    sendNotificationEmail({ to: user.email, ...orderMail });
 
     return res.status(200).json({
       success: true,
@@ -742,6 +756,21 @@ export const refundPaymentAdmin = async (req, res) => {
     }
 
     await payment.save();
+
+    const paymentOwner = await User.findById(payment.userId).select(
+      "name email"
+    );
+
+    if (paymentOwner) {
+      const refundMail = refundProcessedTemplate({
+        name: paymentOwner.name,
+        appName: envConfig.APP_NAME,
+        orderNumber: order?.orderNumber || payment.gatewayOrderId,
+        refundAmount: payment.refundAmount,
+        refundReason: finalReason,
+      });
+      sendNotificationEmail({ to: paymentOwner.email, ...refundMail });
+    }
 
     return res.status(200).json({
       success: true,
