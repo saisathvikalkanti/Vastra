@@ -1,4 +1,4 @@
-import { verifyJwtToken } from "../helpers/jwt.helper.js";
+import { verifyJwtToken } from "../helpers/auth.helper.js";
 import User from "../models/user.model.js";
 
 const authenticate = async (req, res, next) => {

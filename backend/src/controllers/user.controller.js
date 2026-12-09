@@ -1,37 +1,34 @@
 import envConfig from "../config/env.config.js";
-import { checkUserStatus } from "../helpers/access.helper.js";
-import { comparePassword } from "../helpers/password.helper.js";
+import {
+  comparePassword,
+  generateCryptoToken,
+  hashCryptoToken,
+  getFrontendUrl,
+  getCookieOptions,
+} from "../helpers/auth.helper.js";
 import {
   uploadToCloudinary,
   deleteFromCloudinary,
 } from "../helpers/cloudinary.helper.js";
-import { getCookieOptions } from "../helpers/cookie.helper.js";
-import {
-  generateCryptoToken,
-  hashCryptoToken,
-  getFrontendUrl,
-} from "../helpers/crypto.helper.js";
-import { getStartOfToday } from "../helpers/date.helper.js";
 import { updateEmailTemplate } from "../helpers/emailTemplate.helper.js";
 import { sendEmail } from "../helpers/mailer.helper.js";
 import {
+  escapeRegex,
   getPaginationParams,
   buildPagination,
-} from "../helpers/pagination.helper.js";
+  getStartOfToday,
+} from "../helpers/query.helper.js";
 import { getSafeUser } from "../helpers/response.helper.js";
-import { escapeRegex } from "../helpers/string.helper.js";
+import { cleanupUserReviews } from "../helpers/review.helper.js";
+import {
+  EMAIL_CHANGE_EXPIRY_MS,
+  checkUserStatus,
+  countOtherActiveAdmins,
+} from "../helpers/user.helper.js";
 import Address from "../models/address.model.js";
+import Cart from "../models/cart.model.js";
 import User from "../models/user.model.js";
-
-const EMAIL_CHANGE_EXPIRY_MS = 60 * 60 * 1000;
-
-const countOtherActiveAdmins = (excludeUserId) =>
-  User.countDocuments({
-    role: "Admin",
-    isUserActive: true,
-    isUserSuspended: false,
-    _id: { $ne: excludeUserId },
-  });
+import Wishlist from "../models/wishlist.model.js";
 
 // Authenticated Users (Customers & Admins)
 
@@ -543,6 +540,9 @@ export const deleteMyAccount = async (req, res) => {
 
     await Promise.all([
       Address.deleteMany({ userId: user._id }),
+      Cart.deleteOne({ userId: user._id }),
+      Wishlist.deleteOne({ userId: user._id }),
+      cleanupUserReviews(user._id),
       User.findByIdAndDelete(user._id),
     ]);
 
@@ -985,6 +985,9 @@ export const deleteUserByIdAdmin = async (req, res) => {
 
     await Promise.all([
       Address.deleteMany({ userId: targetUser._id }),
+      Cart.deleteOne({ userId: targetUser._id }),
+      Wishlist.deleteOne({ userId: targetUser._id }),
+      cleanupUserReviews(targetUser._id),
       User.findByIdAndDelete(targetUser._id),
     ]);
 

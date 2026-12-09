@@ -1,15 +1,17 @@
-import { checkUserStatus } from "../helpers/access.helper.js";
 import {
   uploadToCloudinary,
   deleteFromCloudinary,
 } from "../helpers/cloudinary.helper.js";
-import { getStartOfToday } from "../helpers/date.helper.js";
 import {
+  escapeRegex,
+  generateSlug,
   getPaginationParams,
   buildPagination,
-} from "../helpers/pagination.helper.js";
-import { escapeRegex, generateSlug } from "../helpers/string.helper.js";
+  getStartOfToday,
+} from "../helpers/query.helper.js";
+import { checkUserStatus } from "../helpers/user.helper.js";
 import Category from "../models/category.model.js";
+import Product from "../models/product.model.js";
 
 // Public (Storefront)
 
@@ -737,6 +739,18 @@ export const deleteCategory = async (req, res) => {
         success: false,
         message:
           "Cannot delete category with existing subcategories. Please delete or reassign them first",
+      });
+    }
+
+    const productsCount = await Product.countDocuments({
+      category: category._id,
+    });
+
+    if (productsCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Cannot delete category with existing products. Please delete or reassign them first",
       });
     }
 

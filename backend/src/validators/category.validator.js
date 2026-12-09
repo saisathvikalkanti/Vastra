@@ -3,8 +3,7 @@ import { z } from "zod";
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const categoryIdParamSchema = z
-  .object({
+const categoryIdParamSchema = z.object({
     categoryId: z
       .string({ required_error: "Category ID is required" })
       .trim()

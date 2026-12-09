@@ -1,3 +1,7 @@
+import User from "../models/user.model.js";
+
+export const EMAIL_CHANGE_EXPIRY_MS = 60 * 60 * 1000;
+
 export const checkUserStatus = (
   user,
   res,
@@ -33,3 +37,11 @@ export const checkUserStatus = (
 
   return true;
 };
+
+export const countOtherActiveAdmins = (excludeUserId) =>
+  User.countDocuments({
+    role: "Admin",
+    isUserActive: true,
+    isUserSuspended: false,
+    _id: { $ne: excludeUserId },
+  });

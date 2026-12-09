@@ -1,28 +1,28 @@
 import envConfig from "../config/env.config.js";
-import { checkUserStatus } from "../helpers/access.helper.js";
-import { hashPassword, comparePassword } from "../helpers/password.helper.js";
+import {
+  EMAIL_VERIFICATION_EXPIRY_MS,
+  PASSWORD_RESET_EXPIRY_MS,
+  AUTH_COOKIE_MAX_AGE_MS,
+  hashPassword,
+  comparePassword,
+  generateJwtToken,
+  generateCryptoToken,
+  hashCryptoToken,
+  getFrontendUrl,
+  getCookieOptions,
+} from "../helpers/auth.helper.js";
 import {
   uploadToCloudinary,
   deleteFromCloudinary,
 } from "../helpers/cloudinary.helper.js";
-import { getCookieOptions } from "../helpers/cookie.helper.js";
-import {
-  generateCryptoToken,
-  hashCryptoToken,
-  getFrontendUrl,
-} from "../helpers/crypto.helper.js";
-import { generateJwtToken } from "../helpers/jwt.helper.js";
-import { sendEmail } from "../helpers/mailer.helper.js";
-import { getSafeUser } from "../helpers/response.helper.js";
 import {
   emailVerificationTemplate,
   passwordResetTemplate,
 } from "../helpers/emailTemplate.helper.js";
+import { sendEmail } from "../helpers/mailer.helper.js";
+import { getSafeUser } from "../helpers/response.helper.js";
+import { checkUserStatus } from "../helpers/user.helper.js";
 import User from "../models/user.model.js";
-
-const EMAIL_VERIFICATION_EXPIRY_MS = 60 * 60 * 1000;
-const PASSWORD_RESET_EXPIRY_MS = 30 * 60 * 1000;
-const AUTH_COOKIE_MAX_AGE_MS = 15 * 24 * 60 * 60 * 1000;
 
 // Public
 
